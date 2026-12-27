@@ -2,13 +2,13 @@
 import datetime as dt
 import random
 
-from garden import LEVELS
+from contributions import LEVELS
 
-STACKS = [{"fastapi", "pydantic", "pgvector", "asyncpg", "groq", "react", "vite", "tailwindcss", "pytest"},
-          {"fastapi", "pydantic", "google-genai", "groq", "geopandas", "react", "vite", "tailwindcss", "maplibre-gl", "pytest"},
+STACKS = [{"fastapi", "pydantic", "pgvector", "asyncpg", "groq", "alembic", "httpx", "uvicorn", "onnxruntime", "ruff", "react-router-dom", "react", "vite", "tailwindcss", "pytest"},
+          {"fastapi", "pydantic", "google-genai", "groq", "geopandas", "shapely", "networkx", "osmnx", "uvicorn", "deck.gl", "d3-contour", "eslint", "react", "vite", "tailwindcss", "maplibre-gl", "pytest"},
           {"playwright", "sqlalchemy", "react", "vite", "pytest"},
           {"fastapi", "pydantic", "supabase", "scikit-learn", "react", "vite", "tailwindcss", "pytest"},
-          {"fastapi", "expo", "react"}, {"fastapi", "sqlalchemy", "mediapipe", "opencv-python", "react", "vite"}]
+          {"fastapi", "expo", "react", "react-native", "leaflet", "httpx"}, {"fastapi", "sqlalchemy", "mediapipe", "opencv-python", "react", "vite"}]
 
 
 def calendar():
@@ -48,4 +48,5 @@ def data(featured):
             "tree": {"entries": [entry("Dockerfile"), entry("render.yaml"), entry("web", ["vercel.json"]),
                                  entry(".github", ["workflows"])]}}
         packages[full.lower()] = STACKS[i % len(STACKS)]
-    return {"calendar": calendar(), "repos": repos, "packages": packages}
+    return {"calendar": calendar(), "repos": repos, "packages": packages, "merged": 42,
+            "by_repo": [(f.split("/")[1], 240 - i * 41) for i, f in enumerate(featured)]}

@@ -21,7 +21,8 @@ RUST = "#d98a54"    # anything that went wrong
 BARK = "#8f5233"
 FUR = "#d8b48e"     # the rabbit
 FUR_DARK = "#b08561"
-BLUSH = "#eab6a4"
+BLUSH = "#efb9a6"
+PLUM = "#74496a"
 
 
 class Svg:

@@ -22,9 +22,12 @@ REPO = """fragment R on Repository{
 
 PROFILE = """query($login:String!,$id:ID!){
   user(login:$login){
-    contributionsCollection{contributionCalendar{
+    contributionsCollection{
+      commitContributionsByRepository(maxRepositories:25){repository{name isPrivate} contributions{totalCount}}
+      contributionCalendar{
       totalContributions weeks{contributionDays{date weekday contributionCount contributionLevel}}
     }}
+    pullRequests(states:MERGED){totalCount}
     repositories(first:50,ownerAffiliations:OWNER,privacy:PUBLIC,isFork:false,
                  orderBy:{field:PUSHED_AT,direction:DESC}){nodes{...R}}
   }
@@ -107,6 +110,13 @@ def packages(path, text):
         return set()
 
 
+def commits_by_repo(c):
+    """[(repo, my commits in the last year)], public repos only, most first."""
+    rows = [(r["repository"]["name"], r["contributions"]["totalCount"])
+            for r in c["commitContributionsByRepository"] if not r["repository"]["isPrivate"]]
+    return sorted((r for r in rows if r[1]), key=lambda r: -r[1])
+
+
 def collect(token, login, featured):
     uid = ask(token, USER, {"login": login})["user"]["id"]
     user = ask(token, PROFILE, {"login": login, "id": uid})["user"]
@@ -124,7 +134,8 @@ def collect(token, login, featured):
             if blob.get("text"):
                 used[full.lower()] |= packages(p, blob["text"])
     return {"calendar": user["contributionsCollection"]["contributionCalendar"],
-            "repos": repos, "packages": used}
+            "repos": repos, "packages": used, "merged": user["pullRequests"]["totalCount"],
+            "by_repo": commits_by_repo(user["contributionsCollection"])}
 
 
 # ------------------------------------------------- shaping it for the pictures
@@ -155,23 +166,30 @@ def card_facts(data, full):
 MARKUP = {"HTML", "CSS", "SCSS", "Shell", "PowerShell", "Batchfile", "Dockerfile", "Mako", "Makefile",
           "TeX", "Procfile", "PLpgSQL", "Jinja"}
 
+# Always on the shelf, even when the repo isn't mine or isn't found. The number is repos I used it in;
+# if GitHub finds more, the higher number wins.
+ALSO = {"Languages": {"Java": 1}}
+
 # book: package names that count as using it. Add a line to teach the shelf a new package.
 BOOKS = [
-    {"FastAPI": ["fastapi"], "Django": ["django"], "Flask": ["flask"], "Express": ["express"],
-     "Pydantic": ["pydantic", "pydantic-settings"], "SQLAlchemy": ["sqlalchemy"], "Celery": ["celery"],
+    ("Backend", {"FastAPI": ["fastapi"], "Django": ["django"], "Flask": ["flask"], "Express": ["express"],
+     "Pydantic": ["pydantic", "pydantic-settings"], "SQLAlchemy": ["sqlalchemy"], "Alembic": ["alembic"], "Celery": ["celery"],
      "PostgreSQL": ["asyncpg", "psycopg", "psycopg2", "psycopg2-binary", "pg"], "pgvector": ["pgvector"],
-     "Redis": ["redis"], "Milvus": ["pymilvus"], "MongoDB": ["pymongo", "motor", "mongoose"],
-     "Supabase": ["supabase", "@supabase/supabase-js"], "Prisma": ["prisma", "@prisma/client"]},
-    {"React": ["react"], "Next.js": ["next"], "Vue": ["vue"], "Svelte": ["svelte"], "Vite": ["vite"],
-     "Tailwind": ["tailwindcss"], "Expo": ["expo"], "MapLibre": ["maplibre-gl"], "deck.gl": ["deck.gl", "@deck.gl/core"],
-     "Leaflet": ["leaflet"], "Three.js": ["three"]},
-    {"Gemini": ["google-genai", "google-generativeai"], "Groq": ["groq"], "OpenAI": ["openai"], "LiteLLM": ["litellm"],
-     "LangChain": ["langchain"], "LangGraph": ["langgraph"], "scikit-learn": ["scikit-learn"],
+     "Redis": ["redis"], "Milvus": ["pymilvus"], "MongoDB": ["pymongo", "motor", "mongoose"], "HTTPX": ["httpx"],
+     "Uvicorn": ["uvicorn"], "Supabase": ["supabase", "@supabase/supabase-js"], "Prisma": ["prisma", "@prisma/client"]}),
+    ("Frontend", {"React": ["react"], "Next.js": ["next"], "Vue": ["vue"], "Svelte": ["svelte"], "Vite": ["vite"],
+     "Tailwind": ["tailwindcss"], "Expo": ["expo"], "React Native": ["react-native"], "MapLibre": ["maplibre-gl"],
+     "deck.gl": ["deck.gl", "@deck.gl/core"], "Leaflet": ["leaflet"], "D3": ["d3", "d3-contour", "d3-scale"], "Recharts": ["recharts"],
+     "React Router": ["react-router", "react-router-dom"], "React Query": ["@tanstack/react-query"], "Zustand": ["zustand"],
+     "Motion": ["motion", "framer-motion"], "Three.js": ["three"]}),
+    ("AI and data", {"Gemini": ["google-genai", "google-generativeai"], "Groq": ["groq"], "OpenAI": ["openai"], "LiteLLM": ["litellm"],
+     "LangChain": ["langchain"], "LangGraph": ["langgraph"], "scikit-learn": ["scikit-learn"], "ONNX": ["onnxruntime"],
      "PyTorch": ["torch"], "TensorFlow": ["tensorflow"], "Transformers": ["transformers", "sentence-transformers"],
-     "spaCy": ["spacy"], "OpenCV": ["opencv-python", "opencv-python-headless"], "MediaPipe": ["mediapipe"],
-     "YOLO": ["ultralytics"], "pandas": ["pandas"], "NumPy": ["numpy"], "GeoPandas": ["geopandas"]},
-    {"Playwright": ["playwright", "@playwright/test"], "pytest": ["pytest"], "Vitest": ["vitest"], "Jest": ["jest"],
-     "Ruff": ["ruff"]},
+     "spaCy": ["spacy"], "OpenCV": ["opencv-python", "opencv-python-headless"], "MediaPipe": ["mediapipe"], "YOLO": ["ultralytics"],
+     "pandas": ["pandas"], "NumPy": ["numpy"], "SciPy": ["scipy"], "Matplotlib": ["matplotlib"], "GeoPandas": ["geopandas"],
+     "Shapely": ["shapely"], "NetworkX": ["networkx"], "OSMnx": ["osmnx"], "Earth Engine": ["earthengine-api"]}),
+    ("Testing", {"Playwright": ["playwright", "@playwright/test"], "pytest": ["pytest"], "Vitest": ["vitest"], "Jest": ["jest"],
+     "Ruff": ["ruff"], "ESLint": ["eslint"], "mypy": ["mypy"]}),
 ]
 
 
@@ -187,7 +205,7 @@ def books(data):
             if n not in MARKUP and e["size"] / total >= .05:
                 langs[n] = langs.get(n, 0) + 1
         have = data["packages"].get(key, set())
-        for group, found in zip(BOOKS, tools):
+        for group, found in zip([b for _, b in BOOKS], tools):
             for book, names in group.items():
                 if have.intersection(names):
                     found[book] = found.get(book, 0) + 1
@@ -198,4 +216,8 @@ def books(data):
                           "Vercel": "vercel.json" in last}.items():
             if yes:
                 hosting[book] = hosting.get(book, 0) + 1
-    return [sorted(g.items(), key=lambda b: (-b[1], b[0])) for g in [langs, *tools, hosting] if g]
+    named = [("Languages", langs), *zip([label for label, _ in BOOKS], tools), ("Hosting", hosting)]
+    for label, g in named:
+        for book, n in ALSO.get(label, {}).items():
+            g[book] = max(g.get(book, 0), n)
+    return [(label, sorted(g.items(), key=lambda b: (-b[1], b[0]))) for label, g in named if g]

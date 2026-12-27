@@ -1,9 +1,9 @@
-"""The pictures: banner, project cards, bookshelf and link buttons."""
+"""The pictures: banner, project scenes, bookshelf and link buttons."""
 import datetime as dt
 import math
 import random
 
-from svgkit import (BARK, BUTTER, CREAM, FERN, FUR, FUR_DARK, MOSS, PINE, RABBIT_CSS, RUST, SAGE,
+from svgkit import (BARK, BUTTER, CREAM, FERN, FUR_DARK, MOSS, PINE, RABBIT_CSS, RUST, SAGE,
                     Svg, circle, panel, path, rabbit_head, rect)
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -90,7 +90,7 @@ def hero(recent, show_messages=False):
           line("M-54 128C-52 112 -50 104 -46 96M54 128C52 112 50 104 46 96", FERN, 3),
           rabbit_head(), "</g>")
     # laptop, seen from behind
-    s.add(f'<g class="glow">', path("M612 262L790 262L770 214H632Z", BUTTER, 'opacity=".07"'), "</g>",
+    s.add('<g class="glow">', path("M612 262L790 262L770 214H632Z", BUTTER, 'opacity=".07"'), "</g>",
           path("M618 270C618 264 622 260 628 260H772C778 260 782 264 782 270L790 340H610Z", FERN),
           path("M618 270C618 264 622 260 628 260H772C778 260 782 264 782 270L782.6 275H617.4Z", "#64805a"),
           circle(700, 302, 9, BUTTER, 'opacity=".85"'),
@@ -102,7 +102,7 @@ def hero(recent, show_messages=False):
           path("M492 302H540V326C540 335 534 340 526 340H506C498 340 492 335 492 326Z", SAGE),
           line("M540 308C556 306 556 328 539 328", SAGE, 5))
     # case files
-    s.add(rect(838, 326, 80, 14, BARK, 2), rect(846, 313, 80, 13, BUTTER, 2), rect(840, 300, 80, 13, SAGE, 2))
+    s.add(rect(824, 326, 88, 14, BARK, 2), rect(834, 313, 80, 13, BUTTER, 2), rect(828, 300, 80, 13, SAGE, 2))
     # words
     s.add(s.text(44, 140, "Soumya Vinod", "display", 62, CREAM),
           s.text(46, 186, "I build AI that has to show its evidence.", "bold", 21.5, SAGE),
@@ -119,27 +119,6 @@ def hero(recent, show_messages=False):
 
 
 # ---------------------------------------------------------------- cards
-def card(title, lines, scene, css="", repo=None):
-    """repo: live facts from GitHub, or None if it could not be found."""
-    s = Svg(410, 316, f"{title}. {' '.join(lines)}", css=css)
-    s.gap = 8
-    s.add(rect(0, 0, 410, 316, PINE), rect(0, 0, 410, 178, MOSS))
-    s.add('<clipPath id="sc"><rect width="410" height="178"/></clipPath><g clip-path="url(#sc)">')
-    scene(s)
-    s.add("</g>")
-    s.add(s.text(22, 214, title, "display", 24, CREAM))
-    for i, l in enumerate(lines):
-        s.add(s.text(22, 240 + i * 22, l, "text", 15.5, "#d3dcc3"))
-    if repo:
-        n = repo["commits"]
-        s.add(s.text(22, 294, f"{n:,} commit{'' if n == 1 else 's'}, latest {day(repo['latest'])}", "bold", 13.5, BUTTER))
-        right = [repo["language"]] if repo["language"] else []
-        if repo["stars"]:
-            right.append(f"{repo['stars']:,} star{'' if repo['stars'] == 1 else 's'}")
-        s.add(s.text(388, 294, ", ".join(right), "bold", 13.5, SAGE, "end"))
-    return s
-
-
 def caseiq(s):
     s.add(rect(16, 26, 180, 40, SAGE, 12), path("M36 64V80L54 64Z", SAGE),
           s.text(106, 51, "Someone took my phone", "bold", 13.5, MOSS, "middle"))
@@ -291,56 +270,98 @@ CARDS = {
 
 
 # ---------------------------------------------------------------- shelf
+def _plant(x, y):
+    return ['<g class="sway" style="transform-origin:%dpx %dpx">' % (x + 38, y - 40)] + [
+        f'<g transform="translate({x+38} {y-48}) rotate({a})">' + path(f"M0 0C-13 {-l*.4:.0f} -10 {-l*.8:.0f} 0 {-l}C10 {-l*.8:.0f} 13 {-l*.4:.0f} 0 0Z", "#7d9a6b")
+        + line(f"M0 -4V{-l+12}", FERN, 2) + "</g>" for a, l in [(-58, 52), (-30, 70), (0, 80), (28, 68), (56, 54)]] + [
+        "</g>", path(f"M{x+14} {y-52}H{x+62}L{x+55} {y}H{x+21}Z", BARK), rect(x + 10, y - 58, 56, 10, RUST, 3)]
+
+
+def _trophy(x, y):
+    return [path(f"M{x+18} {y-84}H{x+58}C{x+58} {y-52} {x+50} {y-44} {x+38} {y-42}C{x+26} {y-44} {x+18} {y-52} {x+18} {y-84}Z", BUTTER),
+            line(f"M{x+18} {y-76}C{x+2} {y-78} {x+6} {y-54} {x+24} {y-54}M{x+58} {y-76}C{x+74} {y-78} {x+70} {y-54} {x+52} {y-54}", BUTTER, 5),
+            rect(x + 34, y - 44, 8, 16, "#c9a24f"), rect(x + 18, y - 28, 40, 28, BARK, 3),
+            line(f"M{x+27} {y-74}V{y-58}", CREAM, 4, 'class="shine"')]
+
+
+def _lamp(x, y):
+    return [f'<ellipse class="warm" cx="{x+44}" cy="{y-46}" rx="62" ry="44" fill="{BUTTER}" opacity=".16"/>',
+            path(f"M{x+22} {y-96}H{x+66}L{x+80} {y-56}H{x+8}Z", BUTTER), rect(x + 41, y - 56, 6, 50, BARK), rect(x + 24, y - 8, 40, 8, BARK, 4)]
+
+
+def _globe(x, y):
+    return [circle(x + 38, y - 52, 29, "#5f8f86"), f'<clipPath id="gl"><circle cx="{x+38}" cy="{y-52}" r="29"/></clipPath><g clip-path="url(#gl)"><g class="turn">'
+            + "".join(path(f"M{x+dx} {y-70}c14 -10 26 0 20 12c10 6 0 22 -10 26c-4 -12 -18 -14 -10 -38Z", SAGE) for dx in (-60, 14, 88)) + "</g></g>",
+            line(f"M{x+38} {y-88}A36 36 0 1 1 {x+12} {y-26}", BUTTER, 4), rect(x + 34, y - 20, 8, 14, BARK), rect(x + 18, y - 8, 40, 8, BARK, 4)]
+
+
+def _mug(x, y):
+    return ['<g class="steam">', line(f"M{x+20} {y-48}c-7 -9 7 -14 0 -24M{x+34} {y-48}c-7 -9 7 -14 0 -24", CREAM, 3, 'opacity=".6"'), "</g>",
+            path(f"M{x+6} {y-40}H{x+48}V{y-12}C{x+48} {y-4} {x+42} {y} {x+35} {y}H{x+19}C{x+12} {y} {x+6} {y-4} {x+6} {y-12}Z", SAGE),
+            line(f"M{x+48} {y-34}C{x+62} {y-36} {x+62} {y-14} {x+47} {y-14}", SAGE, 5)]
+
+
+def _glass(x, y):
+    return [f'<g transform="translate({x+32} {y-56}) rotate(8)">', circle(0, 0, 25, CREAM, 'opacity=".15"'), circle(0, 0, 25, "none", f'stroke="{RUST}" stroke-width="7"'),
+            line("M0 28V52", BARK, 10), "</g>"]
+
+
+THINGS = [(("trophy", 78), ("plant", 78), ("mug", 66), ("glass", 66)), (("globe", 80), ("lamp", 92), ("glass", 66), ("mug", 66))]
+DRAW = {"plant": _plant, "trophy": _trophy, "mug": _mug, "glass": _glass, "globe": _globe, "lamp": _lamp}
+
+
 def shelf(groups):
-    """groups: [[(tool, repos using it), ...], ...]. More repos, taller book."""
-    looks = [(SAGE, MOSS), (BUTTER, MOSS), ("#64805a", CREAM), (CREAM, MOSS), (BARK, CREAM),
-             ("#879f76", MOSS), (RUST, MOSS)]
+    """groups: [(label, [(tool, repos using it), ...]), ...]. More repos, taller book."""
+    looks = [(SAGE, MOSS), (BUTTER, MOSS), ("#64805a", CREAM), (CREAM, MOSS), (BARK, CREAM), ("#879f76", MOSS), (RUST, MOSS)]
     css = """
-.pull{animation:pull 24s ease-in-out infinite}
-@keyframes pull{0%,1%,9%,100%{transform:none}3%,7%{transform:translateY(-14px)}}
-.sway{animation:sway 6s ease-in-out infinite;transform-origin:838px 178px}
-@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+.pull{animation:pull 40s ease-in-out infinite}@keyframes pull{0%,1%,6%,100%{transform:none}2.500%,4.500%{transform:translateY(-12px)}}
+.sway{animation:sway 6s ease-in-out infinite}@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+.warm{animation:warm 4s ease-in-out infinite}@keyframes warm{50%{opacity:.3}}
+.steam{animation:steam 4s ease-in-out infinite}@keyframes steam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-10px)}}
+.turn{animation:turn 16s linear infinite}@keyframes turn{to{transform:translateX(74px)}}
+.shine{animation:warm2 3s ease-in-out infinite}@keyframes warm2{50%{opacity:.2}}
 """
-    # keep the most used tools when the shelf is full
-    gap, room = 9, 770
-    ranked = sorted((b for g in groups for b in g), key=lambda b: -b[1])
-    books = len(ranked)
-    while books and books * 32 + gap * len(groups) > room:
-        books -= 1
-    keep = {b[0] for b in ranked[:books]}
-    groups = [g for g in ([b for b in g if b[0] in keep] for g in groups) if g]
-    names = [b[0] for g in groups for b in g]
-    top = max([b[1] for g in groups for b in g], default=1)
-    s = Svg(900, 230, "My shelf: " + ", ".join(names),
-            "One book for each tool found in my repos. Taller books are used in more repos.", css)
-    panel(s)
-    x, i = 30, 0
-    for g in groups:
-        for b, uses in g:
-            w = 30
-            h = max(s.width(b, "bold", 15.5) + 34, 72 + 96 * uses / top)
-            bg, fg = looks[i % len(looks)]
-            s.add(f'<g class="pull" style="animation-delay:{(i*7 % len(names))*24/len(names):.1f}s">',
-                  rect(x, f"{202-h:.0f}", w, f"{h:.0f}", bg, 3),
-                  rect(x, f"{202-h+8:.0f}", w, 3, fg, 0, 'opacity=".45"'),
-                  rect(x, 191, w, 3, fg, 0, 'opacity=".45"'),
-                  f'<g transform="translate({x + w/2 + 5.5} 184) rotate(-90)">',
-                  s.text(0, 0, b, "bold", 15.5, fg), "</g></g>")
-            x += w + 2
-            i += 1
-        x += gap
-    s.add('<g class="sway">')
-    for a, l in [(-58, 56), (-30, 76), (0, 88), (28, 74), (56, 58)]:
-        s.add(f'<g transform="translate(838 172) rotate({a})">',
-              path(f"M0 0C-15 {-l*.4:.0f} -11 {-l*.8:.0f} 0 {-l}C11 {-l*.8:.0f} 15 {-l*.4:.0f} 0 0Z", "#7d9a6b"),
-              line(f"M0 -4V{-l+12}", FERN, 2), "</g>")
-    s.add("</g>", path("M812 166H864L857 202H819Z", BARK), rect(808, 160, 60, 10, RUST, 3))
-    s.add(rect(0, 202, 900, 28, "#3a3527"), rect(0, 202, 900, 6, "#6b5b3b"))
+    s = Svg(900, 456, "", "One book for each tool found in my repos. Taller books are used in more repos.", css)
+    s.add(rect(0, 0, 900, 456, "#3a3527"), rect(16, 16, 868, 196, MOSS), rect(16, 242, 868, 184, MOSS))
+    for x in range(58, 884, 62):
+        s.add(line(f"M{x} 16V212M{x} 242V426", "#232e25", 2))
+    levels = [groups[:3], groups[3:]]
+    top = max([n for _, g in groups for _, n in g], default=1)
+    shown, i = [], 0
+    for level, y, things in zip(levels, (212, 426), THINGS):
+        span = lambda g, label: max(len(g) * 32, s.width(label, "bold", 13) + 8)
+        level = [(label, list(g)) for label, g in level]
+        while sum(span(g, l) + 16 for l, g in level)> 670:       # full: drop the least used tool
+            max((g for _, g in level), key=lambda g: (len(g) > 1, -g[-1][1], len(g))).pop()
+        x = 34
+        for label, g in level:
+            w = span(g, label)
+            bx = x + (w - len(g) * 32) / 2
+            for b, uses in g:
+                h = min(max(s.width(b, "bold", 15) + 32, 70 + 86 * uses / top), 166)
+                bg, fg = looks[i % len(looks)]
+                s.add(f'<g class="pull" style="animation-delay:{i*7 % 40}s">', rect(f"{bx:.0f}", f"{y-h:.0f}", 30, f"{h:.0f}", bg, 3),
+                      rect(f"{bx:.0f}", f"{y-h+8:.0f}", 30, 3, fg, 0, 'opacity=".45"'), rect(f"{bx:.0f}", y - 11, 30, 3, fg, 0, 'opacity=".45"'),
+                      f'<g transform="translate({bx+20.5:.1f} {y-18}) rotate(-90)">', s.text(0, 0, b, "bold", 15, fg), "</g></g>")
+                shown.append(b)
+                bx += 32
+                i += 1
+            s.add(s.text(x + w / 2, y + 20, label, "bold", 13, BUTTER, "middle"))
+            x += w + 16
+        for name, w in things:
+            if x + w > 880:
+                continue
+            s.add(*DRAW[name](round(x), y))
+            x += w + 8
+    s.add(rect(16, 212, 868, 5, "#6b5b3b"), rect(16, 426, 868, 5, "#6b5b3b"))
+    for k in range(18):                                            # fairy lights along the top
+        s.add(circle(42 + k * 48, 24 + (k % 2) * 5, 4.5, BUTTER, f'class="warm" opacity=".95" style="animation-delay:-{k*.7 % 4:.1f}s"'))
+    s.title = "My shelf: " + ", ".join(shown)
     return s
 
 
 def button(label, fill=SAGE):
-    s = Svg(10, 44, label)
-    s.w = round(s.width(label, "bold", 16) + 44)
-    s.add(rect(0, 0, s.w, 44, fill), circle(16, 22, 4.5, MOSS), s.text(30, 27.5, label, "bold", 16, MOSS))
+    s = Svg(10, 48, label)
+    s.w = round(s.width(label, "bold", 16.5) + 54)
+    s.add(rect(0, 0, s.w, 48, fill), circle(18, 24, 5, MOSS), s.text(34, 30, label, "bold", 16.5, MOSS))
     return s

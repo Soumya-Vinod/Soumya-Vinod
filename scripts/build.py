@@ -11,8 +11,10 @@ import os
 from pathlib import Path
 
 import art
-import garden
+import contributions
 import github_data as gh
+import panels
+import tryit
 
 # Set to True to show commit messages in the banner, not just repo and date.
 SHOW_COMMIT_MESSAGES = False
@@ -34,12 +36,14 @@ if __name__ == "__main__":
 
     pictures = {"hero": art.hero(gh.recent_commits(data), SHOW_COMMIT_MESSAGES),
                 "shelf": art.shelf(gh.books(data)),
-                "garden": garden.garden(data["calendar"]),
+                "contributions": contributions.grid(data["calendar"], data["merged"], data["by_repo"]),
                 "link-linkedin": art.button("LinkedIn", art.BUTTER),
                 "link-caseiq": art.button("Try CaseIQ"),
                 "link-apaar": art.button("Try APAAR Integrity")}
-    for name, (full, title, lines, scene, css) in art.CARDS.items():
-        pictures[f"card-{name}"] = art.card(title, lines, scene, css, gh.card_facts(data, full))
+    pictures.update(panels.pictures({name: gh.card_facts(data, c[0]) for name, c in art.CARDS.items()}))
+    pictures["link-code"] = art.button("See the code", art.CREAM)
+    for name, draw in tryit.PICTURES.items():
+        pictures[name] = draw()
     for name, svg in pictures.items():
         svg.save(a.out / f"{name}.svg")
     print(f"drew {len(pictures)} pictures from {len(data['repos'])} repos")
