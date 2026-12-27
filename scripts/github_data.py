@@ -166,17 +166,20 @@ def card_facts(data, full):
 MARKUP = {"HTML", "CSS", "SCSS", "Shell", "PowerShell", "Batchfile", "Dockerfile", "Mako", "Makefile",
           "TeX", "Procfile", "PLpgSQL", "Jinja"}
 
-# Always on the shelf, even when the repo isn't mine or isn't found. The number is repos I used it in;
-# if GitHub finds more, the higher number wins.
-ALSO = {"Languages": {"Java": 1}}
+# Always on the shelf, for tools that leave no trace in a repo (like Postman) or repos that aren't mine.
+# The number is repos I used it in; if GitHub finds more, the higher number wins.
+ALSO = {"Languages": {"Java": 1}, "Databases": {"PostgreSQL": 1, "MySQL": 1, "SQLite": 1},
+        "Testing": {"Postman": 1, "Thunder Client": 1}}
 
 # book: package names that count as using it. Add a line to teach the shelf a new package.
 BOOKS = [
     ("Backend", {"FastAPI": ["fastapi"], "Django": ["django"], "Flask": ["flask"], "Express": ["express"],
      "Pydantic": ["pydantic", "pydantic-settings"], "SQLAlchemy": ["sqlalchemy"], "Alembic": ["alembic"], "Celery": ["celery"],
-     "PostgreSQL": ["asyncpg", "psycopg", "psycopg2", "psycopg2-binary", "pg"], "pgvector": ["pgvector"],
-     "Redis": ["redis"], "Milvus": ["pymilvus"], "MongoDB": ["pymongo", "motor", "mongoose"], "HTTPX": ["httpx"],
-     "Uvicorn": ["uvicorn"], "Supabase": ["supabase", "@supabase/supabase-js"], "Prisma": ["prisma", "@prisma/client"]}),
+     "HTTPX": ["httpx"], "Uvicorn": ["uvicorn"], "Prisma": ["prisma", "@prisma/client"]}),
+    ("Databases", {"PostgreSQL": ["asyncpg", "psycopg", "psycopg2", "psycopg2-binary", "pg"], "pgvector": ["pgvector"],
+     "MySQL": ["pymysql", "aiomysql", "mysqlclient", "mysql-connector-python", "mysql2"],
+     "SQLite": ["aiosqlite", "sqlite3", "better-sqlite3"], "Redis": ["redis"], "Milvus": ["pymilvus"],
+     "MongoDB": ["pymongo", "motor", "mongoose"], "Supabase": ["supabase", "@supabase/supabase-js"]}),
     ("Frontend", {"React": ["react"], "Next.js": ["next"], "Vue": ["vue"], "Svelte": ["svelte"], "Vite": ["vite"],
      "Tailwind": ["tailwindcss"], "Expo": ["expo"], "React Native": ["react-native"], "MapLibre": ["maplibre-gl"],
      "deck.gl": ["deck.gl", "@deck.gl/core"], "Leaflet": ["leaflet"], "D3": ["d3", "d3-contour", "d3-scale"], "Recharts": ["recharts"],

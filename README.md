@@ -223,9 +223,9 @@ Walking directions that weigh shade, heat and air quality instead of only distan
 
 ## On the shelf
 
-One book for each tool found in my repos. The taller the book, the more repos use it.
+The tools I work with. The taller the book, the more of my repos use it.
 
-<img src="https://raw.githubusercontent.com/Soumya-Vinod/Soumya-Vinod/output/shelf.svg" width="100%" alt="A bookshelf of the languages, frameworks and tools used in my GitHub repos.">
+<img src="https://raw.githubusercontent.com/Soumya-Vinod/Soumya-Vinod/output/shelf.svg" width="100%" alt="A bookshelf of the languages, frameworks and tools I work with.">
 
 ## Contributions
 

@@ -35,7 +35,7 @@ if __name__ == "__main__":
         raise SystemExit("Set GITHUB_TOKEN, or use --sample to preview.")
 
     pictures = {"hero": art.hero(gh.recent_commits(data), SHOW_COMMIT_MESSAGES),
-                "shelf": art.shelf(gh.books(data)),
+                "shelf": art.shelf(gh.books(data), {b for g in gh.ALSO.values() for b in g}),
                 "contributions": contributions.grid(data["calendar"], data["merged"], data["by_repo"]),
                 "link-linkedin": art.button("LinkedIn", art.BUTTER),
                 "link-caseiq": art.button("Try CaseIQ"),

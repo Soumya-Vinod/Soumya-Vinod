@@ -306,12 +306,16 @@ def _glass(x, y):
             line("M0 28V52", BARK, 10), "</g>"]
 
 
-THINGS = [(("trophy", 78), ("plant", 78), ("mug", 66), ("glass", 66)), (("globe", 80), ("lamp", 92), ("glass", 66), ("mug", 66))]
+THINGS = [(("trophy", 78), ("plant", 78), ("glass", 66)), (("lamp", 92), ("mug", 66), ("plant", 78)),
+          (("globe", 80), ("plant", 78), ("glass", 66), ("mug", 66), ("lamp", 92))]
 DRAW = {"plant": _plant, "trophy": _trophy, "mug": _mug, "glass": _glass, "globe": _globe, "lamp": _lamp}
 
 
-def shelf(groups):
-    """groups: [(label, [(tool, repos using it), ...]), ...]. More repos, taller book."""
+LEVELS = [("Languages", "Backend", "Databases"), ("Frontend", "AI and data"), ("Testing", "Hosting")]
+
+
+def shelf(groups, keep=()):
+    """groups: [(label, [(tool, repos using it), ...]), ...]. More repos, taller book. keep: tools never dropped."""
     looks = [(SAGE, MOSS), (BUTTER, MOSS), ("#64805a", CREAM), (CREAM, MOSS), (BARK, CREAM), ("#879f76", MOSS), (RUST, MOSS)]
     css = """
 .pull{animation:pull 40s ease-in-out infinite}@keyframes pull{0%,1%,6%,100%{transform:none}2.500%,4.500%{transform:translateY(-12px)}}
@@ -321,18 +325,22 @@ def shelf(groups):
 .turn{animation:turn 16s linear infinite}@keyframes turn{to{transform:translateX(74px)}}
 .shine{animation:warm2 3s ease-in-out infinite}@keyframes warm2{50%{opacity:.2}}
 """
-    s = Svg(900, 456, "", "One book for each tool found in my repos. Taller books are used in more repos.", css)
-    s.add(rect(0, 0, 900, 456, "#3a3527"), rect(16, 16, 868, 196, MOSS), rect(16, 242, 868, 184, MOSS))
+    s = Svg(900, 670, "", "One book for each tool. Taller books are used in more repos.", css)
+    s.add(rect(0, 0, 900, 670, "#3a3527"), rect(16, 16, 868, 196, MOSS), rect(16, 242, 868, 184, MOSS), rect(16, 456, 868, 184, MOSS))
     for x in range(58, 884, 62):
-        s.add(line(f"M{x} 16V212M{x} 242V426", "#232e25", 2))
-    levels = [groups[:3], groups[3:]]
+        s.add(line(f"M{x} 16V212M{x} 242V426M{x} 456V640", "#232e25", 2))
+    levels = [[g for g in groups if g[0] in names] for names in LEVELS]
     top = max([n for _, g in groups for _, n in g], default=1)
     shown, i = [], 0
-    for level, y, things in zip(levels, (212, 426), THINGS):
+    for level, y, things in zip(levels, (212, 426, 640), THINGS):
         span = lambda g, label: max(len(g) * 32, s.width(label, "bold", 13) + 8)
         level = [(label, list(g)) for label, g in level]
-        while sum(span(g, l) + 16 for l, g in level)> 670:       # full: drop the least used tool
-            max((g for _, g in level), key=lambda g: (len(g) > 1, -g[-1][1], len(g))).pop()
+        while sum(span(g, l) + 16 for l, g in level) > 700:       # full: drop the least used tool
+            spare = [(n, g, b) for _, g in level for b, n in g if b not in keep]
+            if not spare:
+                break
+            n, g, b = min(spare, key=lambda r: (r[0], -len(r[1])))
+            g.remove((b, n))
         x = 34
         for label, g in level:
             w = span(g, label)
@@ -353,7 +361,7 @@ def shelf(groups):
                 continue
             s.add(*DRAW[name](round(x), y))
             x += w + 8
-    s.add(rect(16, 212, 868, 5, "#6b5b3b"), rect(16, 426, 868, 5, "#6b5b3b"))
+    s.add(rect(16, 212, 868, 5, "#6b5b3b"), rect(16, 426, 868, 5, "#6b5b3b"), rect(16, 640, 868, 5, "#6b5b3b"))
     for k in range(18):                                            # fairy lights along the top
         s.add(circle(42 + k * 48, 24 + (k % 2) * 5, 4.5, BUTTER, f'class="warm" opacity=".95" style="animation-delay:-{k*.7 % 4:.1f}s"'))
     s.title = "My shelf: " + ", ".join(shown)
