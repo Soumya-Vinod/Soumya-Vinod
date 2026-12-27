@@ -1,0 +1,45 @@
+"""Draws every picture on the profile from live GitHub data.
+
+    GITHUB_TOKEN=... python scripts/build.py   # real data, as the workflow does
+    python scripts/build.py --sample           # made-up data, to preview changes
+
+Nothing is written unless every picture could be drawn, so a failed run
+leaves the last good pictures on the profile.
+"""
+import argparse
+import os
+from pathlib import Path
+
+import art
+import garden
+import github_data as gh
+
+# Set to True to show commit messages in the banner, not just repo and date.
+SHOW_COMMIT_MESSAGES = False
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sample", action="store_true")
+    ap.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "Soumya-Vinod"))
+    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "dist")
+    a = ap.parse_args()
+    featured = [c[0] for c in art.CARDS.values()]
+    if a.sample:
+        import sample
+        data = sample.data(featured)
+    elif os.environ.get("GITHUB_TOKEN"):
+        data = gh.collect(os.environ["GITHUB_TOKEN"], a.user, featured)
+    else:
+        raise SystemExit("Set GITHUB_TOKEN, or use --sample to preview.")
+
+    pictures = {"hero": art.hero(gh.recent_commits(data), SHOW_COMMIT_MESSAGES),
+                "shelf": art.shelf(gh.books(data)),
+                "garden": garden.garden(data["calendar"]),
+                "link-linkedin": art.button("LinkedIn", art.BUTTER),
+                "link-caseiq": art.button("Try CaseIQ"),
+                "link-apaar": art.button("Try APAAR Integrity")}
+    for name, (full, title, lines, scene, css) in art.CARDS.items():
+        pictures[f"card-{name}"] = art.card(title, lines, scene, css, gh.card_facts(data, full))
+    for name, svg in pictures.items():
+        svg.save(a.out / f"{name}.svg")
+    print(f"drew {len(pictures)} pictures from {len(data['repos'])} repos")
