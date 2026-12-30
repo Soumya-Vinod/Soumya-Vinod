@@ -2,22 +2,23 @@
 import math
 import random
 
-from art import line
-from svgkit import BUTTER, CREAM, FERN, MOSS, PINE, RUST, SAGE, Svg, circle, path, rect
+from figures import SHORE, rings, streets
+from svgkit import Svg, circle, line, path, rect
+from theme import ALERT, BACK, DEEP, GOLD, LINE, PANEL, QUIET, SOFT, TEXT
 
 W, H = 900, 250
 
 
 def board(title, desc="", css=""):
     s = Svg(W, H, title, desc, css)
-    s.add(rect(0, 0, W, H, MOSS))
+    s.add(rect(0, 0, W, H, BACK), f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="5.5" fill="none" stroke="{LINE}" opacity=".7"/>')
     return s
 
 
-def caption(s, x, head, lines, colour=BUTTER, y=92):
-    s.add(s.text(x, y, head, "display", 24, colour))
+def caption(s, x, head, lines, colour=GOLD, y=92):
+    s.add(s.text(x, y, head, "display", 26, colour))
     for i, l in enumerate(lines):
-        s.add(s.text(x, y + 32 + i * 24, l, "text", 16, CREAM))
+        s.add(s.text(x, y + 34 + i * 24, l, "text", 16.5, SOFT))
 
 
 # ------------------------------------------------- CaseIQ: ask it something
@@ -26,72 +27,53 @@ STOPS = ["Safety check", "Find the law", "Is it relevant?", "Write answer", "Che
 
 def ask(question, stop, result):
     """stop: index where the question is turned away, or None if it gets an answer."""
-    xs = [100, 275, 450, 625, 800]
-    end = stop if stop is not None else 4
-    T = 7
-    move = "".join(f"{6 + k * 13}%,{12 + k * 13}%{{transform:translate({xs[k]}px,128px)}}" for k in range(end + 1))
-    css = f""".q{{transform:translate({xs[end]}px,128px);animation:q {T}s ease-in-out infinite}}
-@keyframes q{{0%{{transform:translate(-30px,128px)}}{move}100%{{transform:translate({xs[end]}px,128px)}}}}
-.end{{animation:end {T}s infinite}}@keyframes end{{0%,{8 + end * 13}%{{opacity:.25}}{14 + end * 13}%,100%{{opacity:1}}}}
+    xs = [80, 265, 450, 635, 820]
+    end, T = stop if stop is not None else 4, 8
+    finish = ALERT if stop is not None else GOLD
+    css = f""".run{{transform-origin:0 0;animation:run {T}s ease-in-out infinite}}@keyframes run{{0%,4%{{transform:scaleX(0)}}{12 + end * 12}%,100%{{transform:scaleX(1)}}}}
+.end{{animation:end {T}s infinite}}@keyframes end{{0%,{12 + end * 12}%{{opacity:0}}{18 + end * 12}%,100%{{opacity:1}}}}
 """
     s = board(f"Asked: {question} {result}", css=css)
-    w = s.width(question, "bold", 17) + 40
-    s.add(rect(28, 22, f"{w:.0f}", 40, SAGE, 12), path("M52 60V74L68 60Z", SAGE), s.text(48, 48, question, "bold", 17, MOSS))
-    s.add(line("M0 128H900", PINE, 14), line(f"M0 128H{xs[end]}", FERN, 14))
+    s.add(s.text(30, 52, question, "display", 23, TEXT), line("M0 128H900", LINE, 1.2), f'<g class="run">{rect(0, 127, xs[end], 2, finish)}</g>')
     for i, (x, lab) in enumerate(zip(xs, STOPS)):
-        on, bad = i <= end, stop == i
-        fill = RUST if bad else SAGE if on else PINE
-        ink = MOSS if on else FERN
-        s.add(circle(x, 128, 27, fill, f'stroke="{MOSS}" stroke-width="5"' + (' class="end"' if i == end else "")))
-        if bad:
-            s.add(line(f"M{x-8} 120L{x+8} 136M{x+8} 120L{x-8} 136", ink, 5))
-        elif on:
-            s.add(line(f"M{x-10} 128L{x-3} 136L{x+11} 120", ink, 5))
-        s.add(s.text(x, 180, lab, "bold", 15, CREAM if on else FERN, "middle"))
-    s.add('<g class="q">', rect(-17, -13, 34, 26, CREAM, 4), line("M-15 -10L0 3L15 -10", MOSS, 2.5), "</g>",
-          '<g class="end">', s.text(28, 226, result, "bold", 17, RUST if stop is not None else BUTTER), "</g>")
+        on = i <= end
+        s.add(circle(x, 128, 7, BACK, f'stroke="{QUIET if on else LINE}" stroke-width="1.5"'))
+        if i < end:
+            s.add(circle(x, 128, 3, QUIET))
+        elif i == end:
+            s.add('<g class="end">', circle(x, 128, 7, finish), circle(x, 128, 13, "none", f'stroke="{finish}" stroke-width="1.2" opacity=".6"'), "</g>")
+        s.add(s.text(x, 166, lab, "bold" if on else "text", 15.5, TEXT if on else LINE, "middle"))
+    s.add('<g class="end">', s.text(30, 218, result, "text", 17.5, finish), "</g>")
     return s
 
 
 # ------------------------------------------------- Tempest: move the clock
-COAST = ("M0 0H410V70C380 82 366 62 340 78C318 92 300 74 276 88C250 104 236 82 210 94C184 106 160 84 132 98"
-         "C104 110 84 88 56 100C36 108 16 96 0 102Z")
-
-
 def storm(hours, head, lines):
-    where = {72: (384, 168), 42: (322, 146), 27: (276, 124), 3: (232, 90)}[hours]
-    heat = {72: 0, 42: 40, 27: 74, 3: 112}[hours]
-    state = {72: "ok", 42: "flag", 27: "flag", 3: "cut"}[hours]
+    where = {72: (392, 150), 42: (334, 134), 27: (278, 116), 3: (222, 78)}[hours]
+    reach = {72: 0, 42: 34, 27: 58, 3: 92}[hours]
+    state = {72: SOFT, 42: GOLD, 27: GOLD, 3: ALERT}[hours]
     s = board(f"{hours} hours to landfall. {head}", css="""
-.spin{animation:spin 3s linear infinite}@keyframes spin{to{transform:rotate(-360deg)}}
-.beat{animation:beat 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes beat{50%{transform:scale(1.25)}}""")
-    s.add(f'<clipPath id="land">{path(COAST)}</clipPath><clipPath id="map"><rect width="410" height="152"/></clipPath>',
-          '<g transform="scale(1.24)"><g clip-path="url(#map)">', rect(0, 0, 410, 152, "#223531"), '<g clip-path="url(#land)">')
-    rng = random.Random(2)
-    pts = {(r, c): (c * 47 - 24 + rng.randrange(-13, 14), r * 31 - 14 + rng.randrange(-9, 10)) for r in range(6) for c in range(11)}
-    for r in range(5):
-        for c in range(10):
-            quad = [pts[r, c], pts[r, c + 1], pts[r + 1, c + 1], pts[r + 1, c]]
-            cx, cy = sum(q[0] for q in quad) / 4, sum(q[1] for q in quad) / 4
-            far = math.hypot(cx - 222, cy - 78)
-            col = RUST if far < heat * .5 else "#c9b56f" if far < heat else "#6b8760"
-            s.add(path("M" + "L".join(f"{x} {y}" for x, y in quad) + "Z", col, f'stroke="{FERN}" stroke-width="3" stroke-linejoin="round"'))
-    s.add("</g>")
-    x, y = 205, 66
-    col = {"ok": CREAM, "flag": BUTTER, "cut": RUST}[state]
-    s.add(f'<g class="{"beat" if state != "ok" else ""}">', circle(x, y, 13, MOSS, f'stroke="{col}" stroke-width="3"'),
-          line(f"M{x} {y-6}V{y+6}M{x-6} {y}H{x+6}", col, 3.5), "</g>")
-    arm = "M0 -9C26 -16 40 4 30 26C32 8 18 -4 0 9Z"
-    s.add(f'<g transform="translate({where[0]} {where[1]})"><g class="spin">',
-          "".join(f'<g transform="rotate({a}) scale(.8)">{path(arm, CREAM)}</g>' for a in (0, 90, 180, 270)),
-          circle(0, 0, 10, CREAM), circle(0, 0, 4, "#223531"), "</g></g></g></g>")
-    caption(s, 540, f"{hours} hours to go", [head] + lines, y=62)
-    at = lambda h: 60 + (72 - h) / 72 * 780
-    s.add(line("M60 212H840", PINE, 8), line(f"M60 212H{at(hours):.0f}", BUTTER, 8))
+.turn{animation:turn 16s linear infinite}@keyframes turn{to{transform:rotate(-360deg)}}
+.beat{animation:beat 2.6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes beat{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.7);opacity:0}}""")
+    s.add('<clipPath id="map"><rect width="410" height="152"/></clipPath><clipPath id="land">', path(SHORE + "V0H0Z"), "</clipPath>",
+          '<g transform="scale(1.24)"><g clip-path="url(#map)">', rect(0, 0, 410, 152, DEEP), '<g clip-path="url(#land)">', rect(0, 0, 410, 90, PANEL),
+          line("".join(f"M{x} 0L{x-60} 90" for x in range(20, 500, 14)), LINE, .8, 'opacity=".6"'))
+    if reach:
+        for k, o in ((1, .22), (.66, .3), (.36, .42)):
+            s.add(circle(212, 56, reach * k, ALERT if hours == 3 else GOLD, f'opacity="{o}"'))
+    s.add("</g>", line(SHORE, SOFT, 1.3), line("M392 150C356 142 318 130 278 116C250 104 232 90 222 78", GOLD, 1, 'stroke-dasharray="2 6"'))
+    if hours != 72:
+        s.add(circle(205, 46, 11, "none", f'stroke="{state}" stroke-width="1.2" class="beat"'))
+    s.add(circle(205, 46, 5, BACK, f'stroke="{state}" stroke-width="2"'),
+          f'<g transform="translate({where[0]} {where[1]})"><g class="turn">{rings(.9)}</g></g></g></g>')
+    caption(s, 540, f"{hours} hours to go", [head] + lines, y=60)
+    at = lambda h: 40 + (72 - h) / 72 * 820
+    s.add(line("M40 211H860", LINE, 1.2), line(f"M40 211H{at(hours):.0f}", GOLD, 2))
     for h in (72, 42, 27, 3):
-        s.add(circle(f"{at(h):.0f}", 212, 9 if h == hours else 6, BUTTER if h >= hours else FERN))
-        s.add(s.text(at(h), 239, f"{h} h", "bold", 13, CREAM if h == hours else SAGE, "middle"))
-    s.add(circle(840, 212, 6, FERN), s.text(852, 239, "Landfall", "bold", 13, SAGE, "middle"))
+        here = h == hours
+        s.add(circle(f"{at(h):.0f}", 211, 6 if here else 4, GOLD if here else BACK, f'stroke="{GOLD if h >= hours else LINE}" stroke-width="1.5"'),
+              s.text(at(h) - (14 if h == 3 else 0), 238, f"{h} h", "bold" if here else "text", 13.5, TEXT if here else QUIET, "middle"))
+    s.add(circle(860, 211, 4, BACK, f'stroke="{LINE}" stroke-width="1.5"'), s.text(888, 238, "Landfall", "text", 13.5, QUIET, "end"))
     return s
 
 
@@ -102,25 +84,25 @@ def shop(kind, shown):
            "shame": ["Saying no is written to make you", "feel guilty, so you press yes."],
            "drip": ["The fee appears only at the end,", "in small print, after you decided."]}
     s = board(f"{names[kind]}. {' '.join(why[kind])}" if shown else "A checkout page with something wrong on it",
-              css=".ring{animation:ring 1.4s ease-in-out infinite}@keyframes ring{50%{opacity:.3}}")
-    s.add(rect(40, 18, 420, 260, CREAM, 10), s.text(64, 52, "Checkout", "display", 21, MOSS),
-          s.text(64, 86, "Movie ticket", "text", 16, MOSS), s.text(436, 86, "Rs 200", "bold", 16, MOSS, "end"))
+              css=".ring{animation:ring 2.6s ease-in-out infinite}@keyframes ring{50%{opacity:.45}}")
+    s.add(rect(40, 22, 420, 260, PANEL, 5, f'stroke="{LINE}" stroke-width="1.2"'), s.text(64, 52, "Checkout", "display", 21, TEXT),
+          s.text(64, 86, "Movie ticket", "text", 16, TEXT), s.text(436, 86, "Rs 200", "bold", 16, TEXT, "end"))
     if kind == "basket":
-        s.add(rect(64, 105, 18, 18, "none", 3, f'stroke="{MOSS}" stroke-width="2"'), line("M68 114L72 119L79 109", MOSS, 3),
-              s.text(92, 120, "Donate to charity", "text", 16, MOSS), s.text(436, 120, "Rs 1", "bold", 16, MOSS, "end"),
-              rect(64, 150, 372, 46, FERN, 8), s.text(250, 180, "Pay Rs 201", "bold", 18, CREAM, "middle"))
+        s.add(rect(64, 105, 18, 18, "none", 3, f'stroke="{QUIET}" stroke-width="1.5"'), line("M68 114L72 119L79 109", GOLD, 2),
+              s.text(92, 120, "Donate to charity", "text", 16, TEXT), s.text(436, 120, "Rs 1", "bold", 16, TEXT, "end"),
+              rect(64, 150, 372, 46, LINE, 4), s.text(250, 180, "Pay Rs 201", "bold", 18, TEXT, "middle"))
         box = (52, 97, 396, 34)
     elif kind == "shame":
-        s.add(s.text(64, 122, "Add Rs 10 for children in need?", "text", 16, MOSS), rect(64, 140, 372, 44, FERN, 8),
-              s.text(250, 168, "Yes, I care", "bold", 18, CREAM, "middle"),
-              s.text(250, 212, "No, I don't want to help children", "text", 14, "#6c7560", "middle"))
+        s.add(s.text(64, 122, "Add Rs 10 for children in need?", "text", 16, TEXT), rect(64, 140, 372, 44, LINE, 4),
+              s.text(250, 168, "Yes, I care", "bold", 18, TEXT, "middle"),
+              s.text(250, 212, "No, I don't want to help children", "text", 14, QUIET, "middle"))
         box = (118, 194, 264, 28)
     else:
-        s.add(rect(64, 112, 372, 46, FERN, 8), s.text(250, 142, "Pay Rs 245", "bold", 18, CREAM, "middle"),
-              s.text(250, 184, "includes a booking fee of Rs 45", "text", 12.5, "#8a917b", "middle"))
+        s.add(rect(64, 112, 372, 46, LINE, 4), s.text(250, 142, "Pay Rs 245", "bold", 18, TEXT, "middle"),
+              s.text(250, 184, "includes a booking fee of Rs 45", "text", 13.5, QUIET, "middle"))
         box = (142, 168, 216, 26)
     if shown:
-        s.add(rect(*box, "none", 8, f'stroke="{RUST}" stroke-width="4" class="ring"'))
+        s.add(rect(*box, "none", 4, f'stroke="{ALERT}" stroke-width="2" class="ring"'))
         caption(s, 510, names[kind], why[kind])
     else:
         caption(s, 510, "Something is off.", ["Your job: buy one ticket for Rs 200", "and nothing else. What's the trick?"])
@@ -129,39 +111,36 @@ def shop(kind, shown):
 
 # ------------------------------------------------- APAAR: try to cheat
 def cheat(kind):
-    css = """.pop{animation:pop 5s infinite}@keyframes pop{0%,14%{opacity:0;transform:translateY(8px)}22%,100%{opacity:1;transform:none}}
-.shake{animation:shake 5s infinite}@keyframes shake{0%,2%,14%,100%{transform:none}4%,10%{transform:translateX(-4px)}7%,12%{transform:translateX(4px)}}"""
+    css = """.pop{animation:pop 7s infinite}@keyframes pop{0%,12%{opacity:0}20%,100%{opacity:1}}"""
     if kind == "edit":
         s = board("Edited an old record. The chain breaks at record 4.", css=css)
-        s.add(line("M60 86H300", SAGE, 6), line("M300 86H500", FERN, 6, 'stroke-dasharray="4 12"'))
-        for i in range(6):
-            x = 36 + i * 80
-            col = SAGE if i < 3 else RUST if i == 3 else PINE
-            ink = MOSS if i < 4 else FERN
-            s.add(f'<g class="{"shake" if i == 3 else ""}">', rect(x, 52, 62, 68, col, 9),
-                  "".join(rect(x + 11, 65 + k * 14, w, 6, ink, 3) for k, w in enumerate((40, 28, 34))), "</g>",
-                  s.text(x + 31, 146, str(i + 1), "bold", 15, RUST if i == 3 else SAGE, "middle"))
-        s.add('<g class="pop">', s.text(36, 200, "Chain broken at record 4", "bold", 17, RUST), "</g>")
+        for i, h in enumerate(["7f3a", "c41e", "09bd", "1d06", "52a7", "b93f"]):
+            x = 30 + i * 80
+            c = QUIET if i < 3 else ALERT if i == 3 else LINE
+            if i:
+                s.add(line(f"M{x-18} 86H{x}", LINE, 1.2, 'stroke-dasharray="2 5"' if i > 3 else ""))
+            s.add(rect(x, 52, 62, 68, PANEL, 3, f'stroke="{c if i >= 3 else LINE}" stroke-width="1.5"'), s.text(x + 9, 71, f"No. {i+1}", "text", 12.5, QUIET if i < 4 else LINE),
+                  line(f"M{x+9} 82H{x+50}M{x+9} 90H{x+38}", LINE, 1.2), s.text(x + 9, 111, h, "bold", 14, GOLD if i < 3 else c))
+        s.add('<g class="pop">', line("M301 120V146", ALERT, 1.2), s.text(301, 168, "The seal on record 4 no longer matches", "text", 16, ALERT, "middle"), "</g>")
         caption(s, 560, "Caught", ["Each record is sealed with the one", "before it. Change one and every", "seal after it stops matching."])
     elif kind == "twice":
         s = board("Enrolled one student at two colleges. A review case opens.", css=css)
         rng = random.Random(3)
-        code = [rng.random() < .5 for _ in range(48)]
-        for n, x in ((0, 36), (1, 290)):
-            s.add(rect(x, 38, 210, 128, PINE, 10), s.text(x + 18, 66, f"College {'AB'[n]}", "bold", 16, CREAM))
+        code = [rng.random() < .5 for _ in range(60)]
+        for n, x in ((0, 30), (1, 290)):
+            s.add(s.text(x, 54, f"College {'AB'[n]}", "text", 15.5, QUIET))
             for i, on in enumerate(code):
-                off = n and i in (9, 30, 41)
-                s.add(rect(x + 18 + i % 12 * 14.6, 82 + i // 12 * 17, 11, 12, BUTTER if off else SAGE if on else FERN, 2))
-        s.add(line("M252 102H284", BUTTER, 5), '<g class="pop">', s.text(36, 206, "Possible match. Review case opened.", "bold", 17, RUST), "</g>")
+                off = n and i in (9, 34, 47)
+                s.add(rect(x + i % 12 * 18, 72 + i // 12 * 18, 14, 14, ALERT if off else QUIET if on else PANEL, 1, 'opacity=".85"'))
+        s.add(line("M254 114H282", GOLD, 1.5), '<g class="pop">', s.text(30, 206, "57 of 60 marks agree. Review case opened.", "text", 16, ALERT), "</g>")
         caption(s, 560, "Caught", ["Colleges compare scrambled codes,", "never names. Two codes this close", "are sent to a person to decide."])
     else:
         s = board("Admitted one student too many. A review case opens.", css=css)
-        for i in range(30):
-            x, y = 36 + i % 10 * 42, 44 + i // 10 * 42
-            s.add(rect(x, y, 32, 32, SAGE, 7), circle(x + 16, y + 12, 5, MOSS), path(f"M{x+7} {y+27}C{x+8} {y+17} {x+24} {y+17} {x+25} {y+27}Z", MOSS))
-        s.add('<g class="pop">', rect(464, 128, 32, 32, RUST, 7), circle(480, 140, 5, MOSS), path("M471 155C472 145 488 145 489 155Z", MOSS),
-              s.text(36, 206, "Over the approved seats. Review case opened.", "bold", 17, RUST), "</g>",
-              line("M458 40V166", BUTTER, 3, 'stroke-dasharray="3 7"'))
+        s.add(s.text(30, 54, "Approved seats", "text", 15.5, QUIET))
+        for i in range(60):
+            s.add(rect(30 + i % 20 * 22, 72 + i // 20 * 24, 16, 18, QUIET, 1, 'opacity=".8"'))
+        s.add(line("M474 62V148", GOLD, 1.2, 'stroke-dasharray="2 5"'), '<g class="pop">', rect(484, 120, 16, 18, ALERT, 1),
+              s.text(30, 190, "Student 61 for 60 seats. Review case opened.", "text", 16, ALERT), "</g>")
         caption(s, 560, "Caught", ["Every admission uses up one of the", "approved seats. The first one past", "the limit opens a case by itself."])
     return s
 
@@ -169,30 +148,26 @@ def cheat(kind):
 # ------------------------------------------------- HeatPath: pick a route
 def route(kind):
     hot = kind == "short"
-    way = "M50 66H470V188" if hot else "M50 66H146V188H470"
-    stops = [(50, 66), (470, 66), (470, 188)] if hot else [(50, 66), (146, 66), (146, 188), (470, 188)]
+    stops = [(34, 68), (468, 68), (468, 188)] if hot else [(34, 68), (158, 68), (158, 188), (468, 188)]
+    way = "M" + "L".join(f"{x} {y}" for x, y in stops)
     legs = [math.dist(a, b) for a, b in zip(stops, stops[1:])]
-    done, marks = 0, "0%{transform:translate(50px,66px)}"
+    done, marks = 0, "0%{transform:translate(34px,68px)}"
     for (x, y), d in zip(stops[1:], legs):
         done += d
         marks += f"{done / sum(legs) * 88:.0f}%{{transform:translate({x}px,{y}px)}}"
+    end = f"translate({stops[-1][0]}px,{stops[-1][1]}px)"
     s = board("The shortest way, in full sun" if hot else "The shaded way, under trees",
-              css=f""".walk{{transform:translate({stops[-1][0]}px,{stops[-1][1]}px);animation:walk 7s linear infinite}}@keyframes walk{{{marks}100%{{transform:translate({stops[-1][0]}px,{stops[-1][1]}px)}}}}
-.sun{{transform-origin:510px 28px;animation:sun 4s ease-in-out infinite}}@keyframes sun{{50%{{transform:scale(1.3)}}}}""")
-    s.add('<clipPath id="m"><rect width="530" height="250"/></clipPath><g clip-path="url(#m)">', rect(0, 0, 530, 250, "#2c3a2d"))
-    for x, w in ((-20, 50), (66, 60), (166, 120), (306, 144), (490, 60)):
-        for y, h in ((-20, 66), (86, 82), (208, 60)):
-            s.add(rect(x, y, w, h, FERN, 6, 'opacity=".5"'))
-    s.add(circle(510, 28, 34, BUTTER, 'class="sun" opacity=".2"'), circle(510, 28, 18, BUTTER))
-    s.add(line("M50 66H146V188H470" if hot else "M50 66H470V188", FERN, 7, 'stroke-dasharray="2 12"'), line(way, RUST if hot else SAGE, 9))
-    for x, y in [(128, 100), (164, 124), (128, 150), (190, 170), (226, 206), (262, 170), (300, 206), (338, 170), (376, 206), (414, 170)]:
-        s.add(circle(x, y, 13, "#7d9a6b"), circle(x - 4, y - 4, 6, SAGE))
-    s.add(circle(50, 66, 10, CREAM), circle(470, 188, 10, CREAM), circle(470, 188, 4, MOSS),
-          '<g class="walk">', circle(0, 0, 10, MOSS), circle(0, 0, 7, BUTTER), "</g></g>")
+              css=f".walk{{transform:{end};animation:walk 10s linear infinite}}@keyframes walk{{{marks}100%{{transform:{end}}}}}")
+    colour = ALERT if hot else GOLD
+    s.add('<clipPath id="m"><rect width="530" height="250"/></clipPath><g clip-path="url(#m)">', rect(0, 0, 530, 250, DEEP), streets(530, 250),
+          rect(130, 68, 28, 120, "#48735a", 0, 'opacity=".3"'), rect(158, 160, 310, 28, "#48735a", 0, 'opacity=".3"'), s.text(313, 180, "tree cover", "text", 13.5, "#7ba488", "middle"))
+    s.add(line("M34 68H158V188H468" if hot else "M34 68H468V188", QUIET, 1.3, 'stroke-dasharray="2 6"'), line(way, colour, 2.5),
+          "".join(circle(x, y, 6, BACK, f'stroke="{TEXT}" stroke-width="2"') for x, y in ((34, 68), (468, 188))),
+          '<g class="walk">', circle(0, 0, 10, colour, 'opacity=".3"'), circle(0, 0, 4.5, TEXT), "</g></g>")
     if hot:
-        caption(s, 566, "Shortest", ["Fewer steps, but open road", "in full sun the whole way.", "It saves time, not heat."], RUST)
+        caption(s, 566, "Shortest", ["Fewer steps, but open road", "in full sun the whole way.", "It saves time, not heat."], ALERT)
     else:
-        caption(s, 566, "Shadiest", ["A detour that keeps you under", "trees. HeatPath scores shade, heat", "and air quality, not just distance."], SAGE)
+        caption(s, 566, "Shadiest", ["A detour that keeps you under", "trees. HeatPath scores shade, heat", "and air quality, not just distance."])
     return s
 
 

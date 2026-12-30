@@ -25,7 +25,7 @@ if __name__ == "__main__":
     ap.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "Soumya-Vinod"))
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "dist")
     a = ap.parse_args()
-    featured = [c[0] for c in art.CARDS.values()]
+    featured = [p["repo"] for p in panels.PROJECTS.values()]
     if a.sample:
         import sample
         data = sample.data(featured)
@@ -37,11 +37,11 @@ if __name__ == "__main__":
     pictures = {"hero": art.hero(gh.recent_commits(data), SHOW_COMMIT_MESSAGES),
                 "shelf": art.shelf(gh.books(data), {b for g in gh.ALSO.values() for b in g}),
                 "contributions": contributions.grid(data["calendar"], data["merged"], data["by_repo"]),
-                "link-linkedin": art.button("LinkedIn", art.BUTTER),
+                "link-linkedin": art.button("LinkedIn", True),
                 "link-caseiq": art.button("Try CaseIQ"),
                 "link-apaar": art.button("Try APAAR Integrity")}
-    pictures.update(panels.pictures({name: gh.card_facts(data, c[0]) for name, c in art.CARDS.items()}))
-    pictures["link-code"] = art.button("See the code", art.CREAM)
+    pictures.update(panels.pictures({key: gh.card_facts(data, p["repo"]) for key, p in panels.PROJECTS.items()}))
+    pictures["link-code"] = art.button("See the code")
     for name, draw in tryit.PICTURES.items():
         pictures[name] = draw()
     for name, svg in pictures.items():

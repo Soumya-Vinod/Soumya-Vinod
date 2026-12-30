@@ -1,10 +1,12 @@
 """The contribution grid: one square for each day of the last year, brighter means busier."""
 import datetime as dt
 
-from svgkit import BUTTER, CREAM, FERN, FUR, MOSS, PINE, RUST, SAGE, Svg, circle, path, rect
+import theme
+from svgkit import Svg, circle, path, rect
+from theme import ALERT, BACK, GOLD, LINE, PANEL, QUIET, TEXT, mix
 
 LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
-SHADES = ["#2b382d", "#4a6844", "#739862", "#a9cd8b", "#eef7cf"]
+SHADES = theme.STEPS
 
 
 def longest_streak(days):
@@ -38,11 +40,11 @@ def grid(cal, merged, by_repo=()):
     s = Svg(900, 456, f"{cal['totalContributions']:,} contributions in the last year. {sum(count[-7:])} in the last 7 days. "
             f"Streak {plural(now)}, best {plural(best)}. {merged} pull requests merged. Busiest day: {busiest}.",
             "One square for each day. Brighter squares had more contributions.")
-    s.add(rect(0, 0, 900, 456, MOSS), s.text(34, 46, f"{cal['totalContributions']:,} contributions in the last year", "display", 24, CREAM))
+    s.add(rect(0, 0, 900, 456, BACK), s.text(34, 46, f"{cal['totalContributions']:,} contributions in the last year", "display", 24, TEXT))
     for i, (big, small) in enumerate([(f"{sum(count[-7:]):,}", "in the last 7 days"), (plural(now), f"streak now, best is {best:,}"),
                                       (f"{merged:,}", "pull requests merged"), (busiest, "busiest day")]):
         x = 34 + i * 212
-        s.add(rect(x, 64, 200, 58, PINE, 10), s.text(x + 14, 90, big, "bold", 20, BUTTER), s.text(x + 14, 110, small, "text", 13.5, CREAM))
+        s.add(rect(x, 64, 200, 58, PANEL, 10), s.text(x + 14, 90, big, "bold", 20, GOLD), s.text(x + 14, 110, small, "text", 13.5, TEXT))
     pitch, left, top = 15.6, 66, 244
     # weekly total as a soft line over the grid
     totals = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in weeks]
@@ -50,10 +52,10 @@ def grid(cal, merged, by_repo=()):
     pts = [(left + k * pitch + 6.5, 212 - 58 * v / high) for k, v in enumerate(totals)]
     curve = f"M{pts[0][0]:.1f} {pts[0][1]:.1f}" + "".join(
         f"C{(a[0]+b[0])/2:.1f} {a[1]:.1f} {(a[0]+b[0])/2:.1f} {b[1]:.1f} {b[0]:.1f} {b[1]:.1f}" for a, b in zip(pts, pts[1:]))
-    s.add(f'<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{SAGE}" stop-opacity=".45"/>'
-          f'<stop offset="1" stop-color="{SAGE}" stop-opacity="0"/></linearGradient>',
+    s.add(f'<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{QUIET}" stop-opacity=".45"/>'
+          f'<stop offset="1" stop-color="{QUIET}" stop-opacity="0"/></linearGradient>',
           path(f"{curve}L{pts[-1][0]:.1f} 214L{pts[0][0]:.1f} 214Z", "url(#fade)"),
-          path(curve, extra=f'stroke="{SAGE}" stroke-width="2.5" stroke-linecap="round"'))
+          path(curve, extra=f'stroke="{QUIET}" stroke-width="2.5" stroke-linecap="round"'))
     if any(totals):
         px, py = pts[totals.index(high)]
         words = f"Busiest week: {high:,}"
@@ -61,10 +63,10 @@ def grid(cal, merged, by_repo=()):
         bx = min(max(px + 12, 40), 880 - w)
         if px + 12 + w > 880:
             bx = px - 12 - w
-        s.add(circle(f"{px:.1f}", f"{py:.1f}", 5, BUTTER, f'stroke="{MOSS}" stroke-width="2.5"'),
-              rect(f"{bx:.1f}", f"{py-11:.1f}", f"{w:.1f}", 22, BUTTER, 11), s.text(bx + 10, py + 4.5, words, "bold", 12.5, MOSS))
+        s.add(circle(f"{px:.1f}", f"{py:.1f}", 5, GOLD, f'stroke="{BACK}" stroke-width="2.5"'),
+              rect(f"{bx:.1f}", f"{py-11:.1f}", f"{w:.1f}", 22, GOLD, 11), s.text(bx + 10, py + 4.5, words, "bold", 12.5, BACK))
     for k, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-        s.add(s.text(58, top + k * pitch + 10.5, lab, "bold", 12, SAGE, "end"))
+        s.add(s.text(58, top + k * pitch + 10.5, lab, "bold", 12, QUIET, "end"))
     last_label, month = -9, None
     for i, w in enumerate(weeks):
         x = left + i * pitch
@@ -73,18 +75,18 @@ def grid(cal, merged, by_repo=()):
             ahead = weeks[min(i + 2, len(weeks) - 1)]["contributionDays"][0]["date"]
             # skip a month with under three columns left, so the next one gets its label
             if i - last_label > 2 and i < len(weeks) - 1 and dt.date.fromisoformat(ahead).month == m.month:
-                s.add(s.text(x, top - 9, f"{m:%b}", "bold", 12.5, SAGE))
+                s.add(s.text(x, top - 9, f"{m:%b}", "bold", 12.5, QUIET))
                 last_label = i
             month = m.month
         for d in w["contributionDays"]:
             s.add(rect(f"{x:.1f}", f"{top + d['weekday'] * pitch:.1f}", 13, 13, SHADES[LEVELS.index(d["contributionLevel"])], 3))
     x, y = left + (len(weeks) - 1) * pitch, top + days[-1]["weekday"] * pitch
-    s.add(f'<rect x="{x-1.5:.1f}" y="{y-1.5:.1f}" width="16" height="16" rx="4" fill="none" stroke="{BUTTER}" stroke-width="2.5"/>')
+    s.add(f'<rect x="{x-1.5:.1f}" y="{y-1.5:.1f}" width="16" height="16" rx="4" fill="none" stroke="{GOLD}" stroke-width="2.5"/>')
     x = 758
-    s.add(s.text(x - 8, 374, "Less", "bold", 12.5, SAGE, "end"))
+    s.add(s.text(x - 8, 374, "Less", "bold", 12.5, QUIET, "end"))
     for i, c in enumerate(SHADES):
         s.add(rect(x + i * 17, 363, 13, 13, c, 3))
-    s.add(s.text(x + 92, 374, "More", "bold", 12.5, SAGE))
+    s.add(s.text(x + 92, 374, "More", "bold", 12.5, QUIET))
     # where my commits went
     if by_repo:
         rows = list(by_repo[:5])
@@ -92,7 +94,7 @@ def grid(cal, merged, by_repo=()):
         if rest:
             rows.append(("Others", rest))
         whole = sum(n for _, n in rows)
-        colours = [BUTTER, "#8fc0b0", RUST, SAGE, FUR, FERN]
+        colours = [GOLD, "#cfe3cf", "#7ba488", "#48735a", mix(ALERT, PANEL, .2), LINE]
         s.add('<clipPath id="split"><rect x="34" y="394" width="832" height="16" rx="8"/></clipPath><g clip-path="url(#split)">')
         x = 34
         for (_, n), c in zip(rows, colours):
@@ -103,7 +105,7 @@ def grid(cal, merged, by_repo=()):
         x = 34
         for (name, n), c in zip(rows, colours):
             words = f"{name if len(name) < 17 else name[:14] + '...'} {100 * n / whole:.0f}%"
-            s.add(circle(x + 5, 431, 5, c), s.text(x + 16, 435.5, words, "bold", 13, CREAM))
+            s.add(circle(x + 5, 431, 5, c), s.text(x + 16, 435.5, words, "bold", 13, TEXT))
             x += s.width(words, "bold", 13) + 34
-        s.add(s.text(34, 374, "Where my commits went", "bold", 14.5, CREAM))
+        s.add(s.text(34, 374, "Where my commits went", "bold", 14.5, TEXT))
     return s

@@ -2,8 +2,9 @@
 import json
 import re
 import sys
-import tomllib
 import urllib.request
+
+import tomllib
 
 USER = """query($login:String!){user(login:$login){id}}"""
 

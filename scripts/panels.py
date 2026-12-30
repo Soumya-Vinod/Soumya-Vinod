@@ -1,8 +1,8 @@
 """One panel for each project: what it does, how it works, and the bars you click to try it."""
-from art import CARDS, day, line
-from svgkit import BUTTER, CREAM, FERN, FUR, MOSS, PINE, RUST, SAGE, Svg, circle, rect
-
-SEA = "#8fc0b0"
+from art import day
+from figures import FIGURES
+from svgkit import Svg, line, rect
+from theme import BACK, DEEP, GOLD, LINE, PANEL, QUIET, SOFT, TEXT
 
 
 def icon(name, c):
@@ -20,7 +20,7 @@ def icon(name, c):
         "speaker": "M-10 -3H-5L6 -10V10L-5 3H-10ZM-6 3L-4 10M10 -3V3",
         "cart": "M-11 -9H-7L-4 4H7L10 -5H-6M-2 9H-1.900M5 9H5.100",
         "window": "M-11 -9H11V9H-11ZM-11 -4H11M-8 -6.500H-7.900M-5 -6.500H-4.900",
-        "robot": "M-9 -5H9V9H-9ZM0 -5V-10M-4 1V2M4 1V2M-3 6H3M-12 0V4M12 0V4",
+        "robot": "M-11 -9H11V9H-11ZM-6 -3L-2 1L-6 5M1 5H6",
         "eye": "M-11 0C-6 -8 6 -8 11 0C6 8 -6 8 -11 0ZM3 0A3 3 0 1 1 -3 0A3 3 0 1 1 3 0",
         "data": "M-9 -7C-9 -11 9 -11 9 -7C9 -3 -9 -3 -9 -7V7C-9 11 9 11 9 7V-7M-9 0C-9 4 9 4 9 0",
         "upload": "M0 6V-9M-6 -4L0 -10L6 -4M-10 4V10H10V4",
@@ -36,31 +36,31 @@ def icon(name, c):
         "clock": "M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0M0 -6V0L4 3",
         "info": "M10 0A10 10 0 1 1 -10 0A10 10 0 1 1 10 0M0 -1V5M0 -5V-4.900",
     }[name]
-    return line(d, c, 2.2)
+    return line(d, c, 1.6)
 
 
 PROJECTS = {
-    "caseiq": dict(card="caseiq", title="CaseIQ", accent=BUTTER, mark="paper", note="Runner-up, Prakalp Pradarshanam 2026",
+    "caseiq": dict(repo="Soumya-Vinod/CaseIQ", title="CaseIQ", words=["Answers Indian criminal law questions", "from the Acts, and cites the section."], note="Runner-up, Prakalp Pradarshanam 2026",
                    part="Backend and retrieval, team of three",
                    flow=[("ask", "Question", "in plain words"), ("shield", "Safety check", "comes first"), ("search", "Find the law", "meaning + keywords"),
                          ("gate", "Relevant?", "if not, it says so"), ("paper", "Answer", "citations checked")],
                    tools=["FastAPI", "PostgreSQL", "pgvector", "Groq", "React", "TypeScript"]),
-    "tempest": dict(card="tempest", title="Tempest", accent=SEA, mark="storm", note="Built for Code for Communities 2.0",
+    "tempest": dict(repo="Soumya-Vinod/Tempest", title="Tempest", words=["Shows which roads and hospitals a", "cyclone will cut off, before it lands."], note="Built for Code for Communities 2.0",
                     part="Impact, risk, advisories, team of two",
                     flow=[("storm", "Storm track", "Cyclone Amphan"), ("wave", "Hazard", "wind, surge, flood"), ("road", "Impact", "roads, hospitals"),
                           ("gauge", "Risk", "for every block"), ("speaker", "Warning", "a person approves")],
                     tools=["FastAPI", "GeoPandas", "Earth Engine", "Gemini", "React", "MapLibre"]),
-    "armavour": dict(card="armavour", title="Armavour", accent=RUST, mark="eye", note="English, Hindi and Hinglish",
+    "armavour": dict(repo="Soumya-Vinod/Armavour", title="Armavour", words=["Tests whether AI shopping agents get", "fooled by illegal dark patterns."], note="English, Hindi and Hinglish",
                      part="Test sites, legal spec, analysis, paper",
                      flow=[("cart", "Task", "buy one thing"), ("window", "Test shop", "one trick inside"), ("robot", "AI agent", "clicks and types"),
                            ("eye", "Judge", "was it fooled?"), ("data", "Result", "one row per try")],
                      tools=["React", "TypeScript", "Playwright", "Python", "PostgreSQL"]),
-    "apaar": dict(card="apaar", title="APAAR Integrity Platform", accent=SAGE, mark="chain", note="Smart India Hackathon 2026",
+    "apaar": dict(repo="Soumya-Vinod/apaar-integrity-platform", title="APAAR Integrity Platform", words=["Catches over-admission and duplicate", "students across colleges."], note="Smart India Hackathon 2026",
                   part="Backend, database, API contracts",
                   flow=[("upload", "Upload", "CSV or Excel"), ("list", "Validate", "seats and dates"), ("match", "Blind Match", "no names shared"),
                         ("person", "Review", "a person decides"), ("chain", "Audit log", "every step sealed")],
                   tools=["FastAPI", "Supabase", "scikit-learn", "React", "TypeScript"]),
-    "heatpath": dict(card="heatpath", title="HeatPath", accent=FUR, mark="sun", note="Made with @chinmay161",
+    "heatpath": dict(repo="chinmay161/HeatPath", title="HeatPath", words=["Walking routes that pick the shade", "over the shortest road."], note="Made with @chinmay161",
                      part="The Expo / React Native app",
                      flow=[("pin", "Start and end", "pick two places"), ("tree", "Shade", "from map data"), ("sun", "Heat and air", "live conditions"),
                            ("gauge", "Score", "each path"), ("route", "Route", "coloured by shade")],
@@ -68,61 +68,57 @@ PROJECTS = {
 }
 
 
-def panel(p, repo=None):
+def panel(key, repo=None):
     """repo: live facts from GitHub, or None."""
-    T, a = 8, p["accent"]
-    xs = [94 + i * 178 for i in range(5)]
-    css = f""".dash{{animation:dash 1s linear infinite}}@keyframes dash{{to{{stroke-dashoffset:-16}}}}
-.dot{{transform:translate({xs[4]}px,342px);animation:dot {T}s ease-in-out infinite}}
-@keyframes dot{{0%{{transform:translate({xs[0]}px,342px);opacity:0}}3%{{opacity:1}}{"".join(f"{4+i*19}%,{12+i*19}%{{transform:translate({x}px,342px)}}" for i, x in enumerate(xs))}96%{{opacity:1}}100%{{transform:translate({xs[4]}px,342px);opacity:0}}}}
-.lit{{opacity:0;animation:lit {T}s infinite}}@keyframes lit{{0%{{opacity:0}}3%,13%{{opacity:1}}20%,100%{{opacity:0}}}}
-.lift{{animation:lift {T}s infinite}}@keyframes lift{{0%,20%,100%{{transform:none}}5%,13%{{transform:translateY(-6px)}}}}
+    p, T = PROJECTS[key], 10
+    figure, figure_css = FIGURES[key]
+    xs = [86 + i * 182 for i in range(5)]
+    stops = "".join(f"{4+i*19}%,{12+i*19}%{{transform:translate({x}px,346px)}}" for i, x in enumerate(xs))
+    css = f""".dot{{transform:translate({xs[4]}px,346px);animation:dot {T}s ease-in-out infinite}}
+@keyframes dot{{0%{{transform:translate({xs[0]}px,346px);opacity:0}}3%{{opacity:1}}{stops}96%{{opacity:1}}100%{{transform:translate({xs[4]}px,346px);opacity:0}}}}
+.lit{{opacity:0;animation:lit {T}s infinite}}@keyframes lit{{0%{{opacity:0}}4%,12%{{opacity:1}}20%,100%{{opacity:0}}}}
 """
-    _, _, words, scene, scene_css = CARDS[p["card"]]
-    s = Svg(900, 446, f"{p['title']}: " + ", then ".join(f"{t.lower()} ({n})" for _, t, n in p["flow"]) + f". My part: {p['part']}.",
-            "Built with " + ", ".join(p["tools"]), css + scene_css)
-    s.add(rect(0, 0, 900, 446, MOSS), rect(0, 0, 900, 78, PINE), rect(0, 0, 8, 78, a))
-    s.add('<g transform="translate(52 39)">', circle(0, 0, 24, a), icon(p["mark"], MOSS), "</g>",
-          s.text(90, 37, p["title"], "display", 26, CREAM), s.text(90, 61, f"My part: {p['part']}", "text", 15, "#d3dcc3"))
-    s.add(s.text(872, 35, p["note"], "bold", 14.5, a, "end"))
+    s = Svg(900, 440, f"{p['title']}: " + ", then ".join(f"{t.lower()} ({n})" for _, t, n in p["flow"]) + f". My part: {p['part']}.",
+            "Built with " + ", ".join(p["tools"]), css + figure_css)
+    s.add(rect(0, 0, 900, 440, BACK), f'<rect x=".5" y=".5" width="899" height="439" rx="5.5" fill="none" stroke="{LINE}" opacity=".7"/>')
+    s.add(s.text(30, 50, p["title"], "display", 30, TEXT), s.text(870, 34, p["note"], "text", 14.5, GOLD, "end"))
     if repo:
         n = repo["commits"]
-        s.add(s.text(872, 59, f"{n:,} commit{'' if n == 1 else 's'}, latest {day(repo['latest'])}"
-                     + (f", {repo['stars']:,} star{'' if repo['stars'] == 1 else 's'}" if repo["stars"] else ""), "text", 14, "#d3dcc3", "end"))
-    # the scene, and what the project does
-    s.add('<clipPath id="sc"><rect width="410" height="178" rx="14"/></clipPath><g transform="translate(28 98)"><g clip-path="url(#sc)">',
-          rect(0, 0, 410, 178, "#131a15"))
-    scene(s)
+        s.add(s.text(870, 56, f"{n:,} commit{'' if n == 1 else 's'}, latest {day(repo['latest'])}"
+                     + (f", {repo['stars']:,} star{'' if repo['stars'] == 1 else 's'}" if repo["stars"] else ""), "text", 14.5, QUIET, "end"))
+    s.add(line("M30 74H870", LINE, 1), '<clipPath id="fig"><rect width="410" height="178" rx="3"/></clipPath><g transform="translate(30 96)"><g clip-path="url(#fig)">',
+          rect(0, 0, 410, 178, DEEP))
+    figure(s)
     s.add("</g></g>")
-    for i, w in enumerate(words):
-        s.add(s.text(466, 128 + i * 27, w, "bold", 18.5, CREAM))
-    x, y = 466, 184
+    for i, w in enumerate(p["words"]):
+        s.add(s.text(474, 116 + i * 28, w, "display", 21, TEXT))
+    s.add(s.text(474, 182, "My part", "text", 14, QUIET), s.text(474, 202, p["part"], "text", 16, SOFT), s.text(474, 234, "Built with", "text", 14, QUIET))
+    rows, row = [], ""
     for t in p["tools"]:
-        w = s.width(t, "bold", 13.5) + 38
-        if x + w > 880:
-            x, y = 466, y + 39
-        s.add(rect(x, y, f"{w:.0f}", 30, PINE, 15), circle(x + 16, y + 15, 4, a), s.text(x + 27, y + 20, t, "bold", 13.5, CREAM))
-        x += w + 9
+        longer = f"{row}, {t}" if row else t
+        if s.width(longer, "text", 16) > 390:
+            rows.append(row + ",")
+            longer = t
+        row = longer
+    for i, r in enumerate(rows + [row]):
+        s.add(s.text(474, 254 + i * 20, r, "text", 16, SOFT))
     # how it works
-    s.add(line(f"M{xs[0]} 342H{xs[4]}", FERN, 3), line(f"M{xs[0]} 342H{xs[4]}", a, 3, 'class="dash" stroke-dasharray="4 12"'),
-          '<g class="dot">', circle(0, 0, 42, a, 'opacity=".22"'), "</g>")
+    s.add(line(f"M{xs[0]} 346H{xs[4]}", LINE, 1.2))
     for i, (x, (ic, top, sub)) in enumerate(zip(xs, p["flow"])):
-        at = f'style="animation-delay:{i*.19*T:.2f}s"'
-        s.add(f'<g class="lift" {at}><g transform="translate({x} 342)">', rect(-31, -31, 62, 62, PINE, 16, f'stroke="{FERN}" stroke-width="2.5"'),
-              f'<g transform="scale(1.25)">{icon(ic, CREAM)}</g>',
-              f'<g class="lit" {at}>', rect(-31, -31, 62, 62, a, 16), f'<g transform="scale(1.25)">{icon(ic, MOSS)}</g></g></g></g>',
-              s.text(x, 400, top, "bold", 16, CREAM, "middle"), s.text(x, 421, sub, "text", 13.5, SAGE, "middle"))
+        s.add(f'<g transform="translate({x} 346)">', rect(-23, -23, 46, 46, BACK, 4, f'stroke="{LINE}" stroke-width="1.2"'), icon(ic, QUIET),
+              f'<g class="lit" style="animation-delay:{i*.19*T:.2f}s">', rect(-23, -23, 46, 46, PANEL, 4, f'stroke="{GOLD}" stroke-width="1.5"'), icon(ic, GOLD), "</g></g>",
+              s.text(x, 393, top, "bold", 15.5, TEXT, "middle"), s.text(x, 413, sub, "text", 14, QUIET, "middle"))
+    s.add('<g class="dot">', rect(-23, 25, 46, 2, GOLD, 1), "</g>")
     return s
 
 
-def bar(label, ic, accent, hint="Open"):
+def bar(label, ic, hint="Open"):
     """Something to click: opens the picture under it."""
-    s = Svg(870, 56, label, css=""".go{animation:go 1.6s ease-in-out infinite}@keyframes go{50%{transform:translateY(3px)}}""")
-    w = s.width(hint, "bold", 14) + 46
-    s.add(rect(1.5, 1.5, 867, 53, PINE, 14, f'stroke="{FERN}" stroke-width="2"'),
-          '<g transform="translate(34 28)">', circle(0, 0, 18, accent), f'<g transform="scale(.8)">{icon(ic, MOSS)}</g></g>',
-          s.text(66, 34, label, "bold", 17, CREAM), rect(f"{856-w:.0f}", 13, f"{w:.0f}", 30, accent, 15),
-          s.text(856 - w + 14, 33, hint, "bold", 14, MOSS), '<g class="go">', line("M833 25L839 31L845 25", MOSS, 2.6), "</g>")
+    s = Svg(870, 50, label)
+    w = s.width(hint, "bold", 15)
+    s.add(rect(0, 0, 870, 50, PANEL), f'<rect x=".75" y=".75" width="868.5" height="48.5" rx="5.5" fill="none" stroke="{LINE}" stroke-width="1.5"/>',
+          f'<g transform="translate(30 25) scale(.85)">{icon(ic, GOLD)}</g>', s.text(58, 30.5, label, "text", 17, TEXT),
+          s.text(828 - w, 30.5, hint, "bold", 15, GOLD), line("M837 23L842 28L847 23", GOLD, 1.6))
     return s
 
 
@@ -142,10 +138,10 @@ BARS = {
 def pictures(facts):
     """facts: project key -> live repo facts."""
     out = {}
-    for key, p in PROJECTS.items():
-        out[f"panel-{key}"] = panel(p, facts.get(key))
-        out[f"bar-about-{key}"] = bar("How it works, in words", "info", p["accent"], "Read")
+    for key in PROJECTS:
+        out[f"panel-{key}"] = panel(key, facts.get(key))
+        out[f"bar-about-{key}"] = bar("How it works, in words", "info", "Read")
         for pic, label, ic, hint in BARS[key]:
-            out[f"bar-{pic}"] = bar(label, ic, p["accent"], hint)
-    out["bar-reveal"] = bar("Show me the trick", "eye", RUST, "Reveal")
+            out[f"bar-{pic}"] = bar(label, ic, hint)
+    out["bar-reveal"] = bar("Show me the trick", "eye", "Reveal")
     return out
